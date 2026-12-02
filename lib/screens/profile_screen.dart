@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wisata_candi/widgets/profile_info_item.dart';
+import 'package:wisata_candi/data/candi_data.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -15,19 +17,47 @@ class _ProfileScreenState extends State<ProfileScreen> {
   String userName = '';
   int favoriteCandiCount = 0;
 
+  @override
+  void initState() {
+    super.initState();
+    loadProfile();
+  }
+
+  Future<void> loadProfile() async {
+    final prefs = await SharedPreferences.getInstance();
+
+    final signedIn = prefs.getBool('isSignedIn') ?? false;
+
+    final savedFullName = prefs.getString('fullname') ?? '';
+    final savedUserName = prefs.getString('username') ?? '';
+
+    final favoriteCount = candiList.where((candi) {
+      return prefs.getBool('favorite_${candi.name}') ?? false;
+    }).length;
+
+    if (!mounted) return;
+
+    setState(() {
+      isSignedIn = signedIn;
+      fullName = signedIn ? savedFullName : '';
+      userName = signedIn ? savedUserName : '';
+      favoriteCandiCount = favoriteCount;
+    });
+  }
+
   //TODO: 5. Implementasi fungsi signIn
-  void signIn() {
-    //setState(() {
-     // isSignedIn = true;
-    //});
-    Navigator.pushNamed(context, 'signin');
+  Future<void> signIn() async {
+    await Navigator.pushNamed(context, '/signin');
+    await loadProfile();
   }
 
   //TODO: 6. Implementasi fungsi signOut
-  void signOut() {
-    setState(() {
-      isSignedIn = false;
-    });
+  Future<void> signOut() async {
+    final prefs = await SharedPreferences.getInstance();
+
+    await prefs.setBool('isSignedIn', false);
+
+    await loadProfile();
   }
 
   @override
